@@ -11,3 +11,4 @@ opencart_data
 # Development dependencies
 /vendor/
 .phpunit.result.cache
+coverage.xml
