@@ -186,6 +186,17 @@ class WebpayRestCallbackTest extends TestCase
         $this->assertLoggedError(self::OTHER_ORDER_TOKEN);
     }
 
+    public function testValidCommitForDecimalOrderTotalCompletesOrder()
+    {
+        $this->orders->orders[self::SESSION_ORDER_ID]['total'] = '1000000.0000';
+        $this->givenPendingPaymentForSessionOrder();
+        $this->sdk->commitResult = $this->commitResponse(self::SESSION_ORDER_ID, self::SESSION_ORDER_TOTAL, 0);
+
+        $this->returnFromWebpay(self::SESSION_TOKEN);
+
+        $this->assertOrderStatus(self::SESSION_ORDER_ID, self::COMPLETED_STATUS);
+    }
+
     public function testTokenWithoutSessionBindingDoesNotChangeOrderStatus()
     {
         $this->session->data['order_id'] = self::SESSION_ORDER_ID;
