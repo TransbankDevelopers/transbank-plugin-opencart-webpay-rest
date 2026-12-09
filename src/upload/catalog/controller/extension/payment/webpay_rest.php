@@ -299,17 +299,21 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
         $comment = 'Pago no corresponde a la orden';
 
         $logDetail = $detail;
+
         if (isset($detail['token'])) {
             $logDetail['token'] = $this->maskToken($detail['token']);
         }
+
         $this->getLogHandler()->logError('callback - orderId: ' . $orderId . ' - ' . $comment . ': ' . json_encode($logDetail));
 
         unset($detail['token']);
+
         if (!empty($detail)) {
             $comment .= ': ' . json_encode($detail);
         }
 
         $orderInfo = $this->model_checkout_order->getOrder($orderId);
+
         if ($orderInfo) {
             $this->model_checkout_order->addOrderHistory($orderId, $orderInfo['order_status_id'], $comment, false);
         }
