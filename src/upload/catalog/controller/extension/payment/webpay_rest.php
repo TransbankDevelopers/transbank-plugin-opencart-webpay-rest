@@ -6,6 +6,8 @@ use Transbank\Webpay\WebpayPlus\Responses\TransactionCommitResponse;
 
 class ControllerExtensionPaymentWebpayRest extends Controller {
 
+    const TOKEN_SESSION_KEY = 'webpay_rest_token';
+
     private function loadResources() {
         $this->load->language('extension/payment/webpay_rest');
         $this->load->model('setting/setting'); //load model in: $this->model_setting_setting
@@ -13,8 +15,12 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
         $this->load->model('checkout/order'); //load model in: $this->model_checkout_order
     }
 
-    private function getTransbankSdkWebpay() {
-        return new TransbankSdkWebpay($this->getConfig(), new LogHandler());
+    protected function getTransbankSdkWebpay() {
+        return new TransbankSdkWebpay($this->getConfig(), $this->getLogHandler());
+    }
+
+    protected function getLogHandler() {
+        return new LogHandler();
     }
 
     private function getConfig() {
@@ -62,6 +68,13 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
 
         $result = $transbankSdk->initTransaction($amount, $sessionId, $orderId, $returnUrl);
 
+        if (isset($result['token_ws'])) {
+            $this->session->data[self::TOKEN_SESSION_KEY] = array(
+                'token' => $result['token_ws'],
+                'order_id' => $orderId
+            );
+        }
+
         $data['url'] = $result['url'];
         $data['token_ws'] = $result['token_ws'];
         $data['button_confirm'] = $this->language->get('button_confirm');
@@ -90,6 +103,19 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
 
         $transbankSessionId = $_POST['TBK_ID_SESION'] ?? $_GET['TBK_ID_SESION'] ?? null;
         if ($transbankSessionId) {
+            $abortedBuyOrder = $_POST['TBK_ORDEN_COMPRA'] ?? $_GET['TBK_ORDEN_COMPRA'] ?? null;
+            $abortedToken = $_POST['TBK_TOKEN'] ?? $_GET['TBK_TOKEN'] ?? null;
+
+            if (!$this->isAbortedPaymentForOrder($orderId, $abortedBuyOrder, $abortedToken)) {
+                $this->rejectPaymentForAnotherOrder($orderId, array(
+                    'buyOrder' => $abortedBuyOrder,
+                    'token' => $abortedToken
+                ));
+                return;
+            }
+
+            unset($this->session->data[self::TOKEN_SESSION_KEY]);
+
             $comment = array(
                 'error' => 'Compra cancelada',
                 'detail' => 'La compra ha sido cancelada por el usuario durante el proceso de pago'
@@ -156,9 +182,25 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
 
         if ($this->session->data['paymentOk'] == 'WAITING') {
 
+            if (!$this->isTokenForOrder($orderId, $tokenWs)) {
+                $this->rejectPaymentForAnotherOrder($orderId, array('token' => $tokenWs));
+                return;
+            }
+
+            unset($this->session->data[self::TOKEN_SESSION_KEY]);
+
             $transbankSdk = $this->getTransbankSdkWebpay();
 
             $result = $transbankSdk->commitTransaction($tokenWs);
+
+            if (isset($result->buyOrder) && !$this->isCommitForOrder($result, $orderId, $amount)) {
+                $this->rejectPaymentForAnotherOrder($orderId, array(
+                    'buyOrder' => $result->getBuyOrder(),
+                    'amount' => $result->getAmount(),
+                    'responseCode' => $result->getResponseCode()
+                ));
+                return;
+            }
 
             $this->session->data['result'] = $result;
 
@@ -230,6 +272,43 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
                 $this->failView();
             }
         }
+    }
+
+    private function isTokenForOrder($orderId, $tokenWs) {
+        $binding = $this->session->data[self::TOKEN_SESSION_KEY] ?? null;
+
+        return is_array($binding)
+            && (string) $binding['order_id'] === (string) $orderId
+            && hash_equals((string) $binding['token'], (string) $tokenWs);
+    }
+
+    private function isAbortedPaymentForOrder($orderId, $buyOrder, $tokenWs) {
+        if ((string) $buyOrder !== (string) $orderId) {
+            return false;
+        }
+
+        return $tokenWs === null || $this->isTokenForOrder($orderId, $tokenWs);
+    }
+
+    private function isCommitForOrder($result, $orderId, $orderAmount) {
+        return (string) $result->getBuyOrder() === (string) $orderId
+            && intval($result->getAmount()) === $orderAmount;
+    }
+
+    private function rejectPaymentForAnotherOrder($orderId, $detail) {
+        $comment = 'Pago no corresponde a la orden: ' . json_encode($detail);
+        $this->getLogHandler()->logError('callback - orderId: ' . $orderId . ' - ' . $comment);
+
+        $orderInfo = $this->model_checkout_order->getOrder($orderId);
+        if ($orderInfo) {
+            $this->model_checkout_order->addOrderHistory($orderId, $orderInfo['order_status_id'], $comment, false);
+        }
+
+        $this->session->data['reject_text'] = 'El pago no corresponde a la orden';
+        $this->session->data['reject_date'] = date('d-m-Y');
+        $this->session->data['reject_time'] = date('H:i:s');
+
+        $this->failView();
     }
 
     private function errorView($error_id = 'error_token') {
