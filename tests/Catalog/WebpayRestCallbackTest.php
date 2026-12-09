@@ -183,7 +183,7 @@ class WebpayRestCallbackTest extends TestCase
         $this->assertOrderStatus(self::SESSION_ORDER_ID, self::PENDING_STATUS);
         $this->assertOrderStatus(self::OTHER_ORDER_ID, self::COMPLETED_STATUS);
         $this->assertFalse($this->lastHistory()['notify']);
-        $this->assertLoggedError(self::OTHER_ORDER_TOKEN);
+        $this->assertTokenOnlyMaskedInRecords(self::OTHER_ORDER_TOKEN);
     }
 
     public function testValidCommitForDecimalOrderTotalCompletesOrder()
@@ -252,7 +252,7 @@ class WebpayRestCallbackTest extends TestCase
         $this->abortFromWebpay(self::SESSION_ORDER_ID, self::OTHER_ORDER_TOKEN);
 
         $this->assertOrderStatus(self::SESSION_ORDER_ID, self::PENDING_STATUS);
-        $this->assertLoggedError(self::OTHER_ORDER_TOKEN);
+        $this->assertTokenOnlyMaskedInRecords(self::OTHER_ORDER_TOKEN);
     }
 
     public function testTimedOutPaymentForSessionOrderCancelsOrder()
@@ -331,6 +331,16 @@ class WebpayRestCallbackTest extends TestCase
         $this->assertLoggedError((string) $receivedAmount);
         $this->assertNull($this->response->redirectedTo);
         $this->assertSame(['extension/payment/webpay_rest_fail'], $this->loader->renderedViews);
+    }
+
+    private function assertTokenOnlyMaskedInRecords($token)
+    {
+        $logs = implode("\n", $this->log->errors);
+        $this->assertStringContainsString(substr($token, -6), $logs);
+        $this->assertStringNotContainsString($token, $logs);
+        foreach ($this->orders->history as $history) {
+            $this->assertStringNotContainsString(substr($token, -6), $history['comment']);
+        }
     }
 
     private function assertOrderStatus($orderId, $expectedStatus)

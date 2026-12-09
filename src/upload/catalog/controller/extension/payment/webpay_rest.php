@@ -296,8 +296,18 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
     }
 
     private function rejectPaymentForAnotherOrder($orderId, $detail) {
-        $comment = 'Pago no corresponde a la orden: ' . json_encode($detail);
-        $this->getLogHandler()->logError('callback - orderId: ' . $orderId . ' - ' . $comment);
+        $comment = 'Pago no corresponde a la orden';
+
+        $logDetail = $detail;
+        if (isset($detail['token'])) {
+            $logDetail['token'] = $this->maskToken($detail['token']);
+        }
+        $this->getLogHandler()->logError('callback - orderId: ' . $orderId . ' - ' . $comment . ': ' . json_encode($logDetail));
+
+        unset($detail['token']);
+        if (!empty($detail)) {
+            $comment .= ': ' . json_encode($detail);
+        }
 
         $orderInfo = $this->model_checkout_order->getOrder($orderId);
         if ($orderInfo) {
@@ -309,6 +319,10 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
         $this->session->data['reject_time'] = date('H:i:s');
 
         $this->failView();
+    }
+
+    private function maskToken($tokenWs) {
+        return '...' . substr((string) $tokenWs, -6);
     }
 
     private function errorView($error_id = 'error_token') {
