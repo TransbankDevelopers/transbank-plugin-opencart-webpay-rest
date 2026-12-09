@@ -11,7 +11,7 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 ENV TZ=America/Santiago
 ENV OPENCART_VERSION=3.0.2.0
 
-RUN sed -i 's|http://deb.debian.org|http://archive.debian.org|g' /etc/apt/sources.list
+RUN sed -i 's|http://deb.debian.org|https://archive.debian.org|g' /etc/apt/sources.list
 
 # Install utilities + PHP extensions needed by OpenCart / the Webpay plugin, and Composer
 RUN apt-get update && apt-get install -y --no-install-recommends \
