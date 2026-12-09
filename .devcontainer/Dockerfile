@@ -11,14 +11,13 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 ENV TZ=America/Santiago
 ENV OPENCART_VERSION=3.0.2.0
 
+# Install utilities + PHP extensions needed by OpenCart / the Webpay plugin, and Composer
 RUN printf '%s\n' \
     'deb https://archive.debian.org/debian bullseye main' \
     'deb https://archive.debian.org/debian-security bullseye-security main' \
     'deb https://archive.debian.org/debian bullseye-updates main' \
-    > /etc/apt/sources.list
-
-# Install utilities + PHP extensions needed by OpenCart / the Webpay plugin, and Composer
-RUN apt-get update && apt-get install -y --no-install-recommends \
+    > /etc/apt/sources.list \
+ && apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     git \
