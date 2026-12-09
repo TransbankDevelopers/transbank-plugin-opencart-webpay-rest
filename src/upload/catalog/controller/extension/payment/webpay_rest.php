@@ -103,33 +103,7 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
 
         $transbankSessionId = $_POST['TBK_ID_SESION'] ?? $_GET['TBK_ID_SESION'] ?? null;
         if ($transbankSessionId) {
-            $abortedBuyOrder = $_POST['TBK_ORDEN_COMPRA'] ?? $_GET['TBK_ORDEN_COMPRA'] ?? null;
-            $abortedToken = $_POST['TBK_TOKEN'] ?? $_GET['TBK_TOKEN'] ?? null;
-
-            if (!$this->isAbortedPaymentForOrder($orderId, $abortedBuyOrder, $abortedToken)) {
-                $this->rejectPaymentForAnotherOrder($orderId, array(
-                    'buyOrder' => $abortedBuyOrder,
-                    'token' => $abortedToken
-                ));
-                return;
-            }
-
-            unset($this->session->data[self::TOKEN_SESSION_KEY]);
-
-            $comment = array(
-                'error' => 'Compra cancelada',
-                'detail' => 'La compra ha sido cancelada por el usuario durante el proceso de pago'
-            );
-
-            $orderStatusId = $this->config->get('payment_webpay_rest_canceled_order_status');
-            $orderComment = 'Pago cancelado: ' . json_encode($comment);
-            $orderNotifyToUser = false;
-
-            $this->model_checkout_order->addOrderHistory($orderId, $orderStatusId, $orderComment, $orderNotifyToUser);
-            $this->session->data['reject_text'] = 'Pago cancelado por el usuario';
-            $this->session->data['reject_date'] = date('d-m-Y');
-            $this->session->data['reject_time'] = date('H:i:s');
-            $this->failView();
+            $this->cancelPayment($orderId);
             return;
         }
         if (!isset($tokenWs)) {
@@ -181,86 +155,7 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
         }
 
         if ($this->session->data['paymentOk'] == 'WAITING') {
-
-            if (!$this->isTokenForOrder($orderId, $tokenWs)) {
-                $this->rejectPaymentForAnotherOrder($orderId, array('token' => $tokenWs));
-                return;
-            }
-
-            unset($this->session->data[self::TOKEN_SESSION_KEY]);
-
-            $transbankSdk = $this->getTransbankSdkWebpay();
-
-            $result = $transbankSdk->commitTransaction($tokenWs);
-
-            if (isset($result->buyOrder) && !$this->isCommitForOrder($result, $orderId, $amount)) {
-                $this->rejectPaymentForAnotherOrder($orderId, array(
-                    'buyOrder' => $result->getBuyOrder(),
-                    'amount' => $result->getAmount(),
-                    'responseCode' => $result->getResponseCode()
-                ));
-                return;
-            }
-
-            $this->session->data['result'] = $result;
-
-            if (isset($result->buyOrder) && $result->getResponseCode() == 0) {
-
-                $this->session->data['paymentOk'] = 'SUCCESS';
-
-                $comment = array(
-                    'buyOrder' => $result->getBuyOrder(),
-                    'sessionId' => $result->getSessionId(),
-                    'responseCode' => $result->getResponseCode(),
-                    'authorizationCode' => $result->getAuthorizationCode(),
-                    'paymentTypeCode' => $result->getPaymentTypeCode(),
-                    'installmentsNumber' => $result->getInstallmentsNumber(),
-                    'vci' => $result->getVci()
-                );
-
-                $orderStatusId = $this->config->get('payment_webpay_rest_completed_order_status');
-                $orderComment = 'Pago exitoso: ' . json_encode($comment);
-                $orderNotifyToUser = true;
-
-                $this->model_checkout_order->addOrderHistory($orderId, $orderStatusId, $orderComment, $orderNotifyToUser);
-
-                $this->successView();
-            } else {
-
-                $this->session->data['paymentOk'] = 'FAIL';
-
-                $comment = $result;
-                //check if was return from webpay, then use only subset data
-                if (isset($result->buyOrder)) {
-                    $comment = array(
-                        'buyOrder' => $result->getBuyOrder(),
-                        'sessionId' => $result->getSessionId(),
-                        'responseCode' => $result->getResponseCode(),
-                        'responseDescription' => ''
-                    );
-                }
-
-                $orderStatusId = $this->config->get('payment_webpay_rest_rejected_order_status');
-                $orderComment = 'Pago fallido: ' . json_encode($comment);
-                $orderNotifyToUser = true;
-
-                $this->model_checkout_order->addOrderHistory($orderId, $orderStatusId, $orderComment, $orderNotifyToUser);
-
-                $rejectText = '';
-
-                if (isset($result->buyOrder)) {
-                    $rejectText = htmlentities('');
-                } else {
-                    $rejectText = $result['error'] . ', ' . $result['detail'];
-                }
-
-                $this->session->data['reject_text'] = $rejectText;
-                $this->session->data['reject_date'] = date('d-m-Y');
-                $this->session->data['reject_time'] = date('H:i:s');
-
-                $this->failView();
-            }
-
+            $this->commitPayment($orderId, $tokenWs, $amount);
         } else {
 
             if($this->session->data['paymentOk'] == 'SUCCESS') {
@@ -271,6 +166,117 @@ class ControllerExtensionPaymentWebpayRest extends Controller {
 
                 $this->failView();
             }
+        }
+    }
+
+    private function cancelPayment($orderId) {
+        $abortedBuyOrder = $_POST['TBK_ORDEN_COMPRA'] ?? $_GET['TBK_ORDEN_COMPRA'] ?? null;
+        $abortedToken = $_POST['TBK_TOKEN'] ?? $_GET['TBK_TOKEN'] ?? null;
+
+        if (!$this->isAbortedPaymentForOrder($orderId, $abortedBuyOrder, $abortedToken)) {
+            $this->rejectPaymentForAnotherOrder($orderId, array(
+                'buyOrder' => $abortedBuyOrder,
+                'token' => $abortedToken
+            ));
+            return;
+        }
+
+        unset($this->session->data[self::TOKEN_SESSION_KEY]);
+
+        $comment = array(
+            'error' => 'Compra cancelada',
+            'detail' => 'La compra ha sido cancelada por el usuario durante el proceso de pago'
+        );
+
+        $orderStatusId = $this->config->get('payment_webpay_rest_canceled_order_status');
+        $orderComment = 'Pago cancelado: ' . json_encode($comment);
+        $orderNotifyToUser = false;
+
+        $this->model_checkout_order->addOrderHistory($orderId, $orderStatusId, $orderComment, $orderNotifyToUser);
+        $this->session->data['reject_text'] = 'Pago cancelado por el usuario';
+        $this->session->data['reject_date'] = date('d-m-Y');
+        $this->session->data['reject_time'] = date('H:i:s');
+        $this->failView();
+    }
+
+    private function commitPayment($orderId, $tokenWs, $amount) {
+        if (!$this->isTokenForOrder($orderId, $tokenWs)) {
+            $this->rejectPaymentForAnotherOrder($orderId, array('token' => $tokenWs));
+            return;
+        }
+
+        unset($this->session->data[self::TOKEN_SESSION_KEY]);
+
+        $transbankSdk = $this->getTransbankSdkWebpay();
+
+        $result = $transbankSdk->commitTransaction($tokenWs);
+
+        if (isset($result->buyOrder) && !$this->isCommitForOrder($result, $orderId, $amount)) {
+            $this->rejectPaymentForAnotherOrder($orderId, array(
+                'buyOrder' => $result->getBuyOrder(),
+                'amount' => $result->getAmount(),
+                'responseCode' => $result->getResponseCode()
+            ));
+            return;
+        }
+
+        $this->session->data['result'] = $result;
+
+        if (isset($result->buyOrder) && $result->getResponseCode() == 0) {
+
+            $this->session->data['paymentOk'] = 'SUCCESS';
+
+            $comment = array(
+                'buyOrder' => $result->getBuyOrder(),
+                'sessionId' => $result->getSessionId(),
+                'responseCode' => $result->getResponseCode(),
+                'authorizationCode' => $result->getAuthorizationCode(),
+                'paymentTypeCode' => $result->getPaymentTypeCode(),
+                'installmentsNumber' => $result->getInstallmentsNumber(),
+                'vci' => $result->getVci()
+            );
+
+            $orderStatusId = $this->config->get('payment_webpay_rest_completed_order_status');
+            $orderComment = 'Pago exitoso: ' . json_encode($comment);
+            $orderNotifyToUser = true;
+
+            $this->model_checkout_order->addOrderHistory($orderId, $orderStatusId, $orderComment, $orderNotifyToUser);
+
+            $this->successView();
+        } else {
+
+            $this->session->data['paymentOk'] = 'FAIL';
+
+            $comment = $result;
+            //check if was return from webpay, then use only subset data
+            if (isset($result->buyOrder)) {
+                $comment = array(
+                    'buyOrder' => $result->getBuyOrder(),
+                    'sessionId' => $result->getSessionId(),
+                    'responseCode' => $result->getResponseCode(),
+                    'responseDescription' => ''
+                );
+            }
+
+            $orderStatusId = $this->config->get('payment_webpay_rest_rejected_order_status');
+            $orderComment = 'Pago fallido: ' . json_encode($comment);
+            $orderNotifyToUser = true;
+
+            $this->model_checkout_order->addOrderHistory($orderId, $orderStatusId, $orderComment, $orderNotifyToUser);
+
+            $rejectText = '';
+
+            if (isset($result->buyOrder)) {
+                $rejectText = htmlentities('');
+            } else {
+                $rejectText = $result['error'] . ', ' . $result['detail'];
+            }
+
+            $this->session->data['reject_text'] = $rejectText;
+            $this->session->data['reject_date'] = date('d-m-Y');
+            $this->session->data['reject_time'] = date('H:i:s');
+
+            $this->failView();
         }
     }
 
