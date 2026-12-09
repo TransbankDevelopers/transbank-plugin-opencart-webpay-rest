@@ -7,3 +7,7 @@ opencart_data
 
 # Devcontainer logs
 .devcontainer/logs
+
+# Development dependencies
+/vendor/
+.phpunit.result.cache
