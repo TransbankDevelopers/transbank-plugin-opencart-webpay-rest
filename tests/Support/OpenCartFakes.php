@@ -53,12 +53,12 @@ class FakeLoader
         return $route;
     }
 
-    public function controller($route)
+    public function controller()
     {
         return '';
     }
 
-    public function view($template, $data = [])
+    public function view($template)
     {
         $this->renderedViews[] = $template;
         return $template;
@@ -75,7 +75,7 @@ class FakeLanguage
 
 class FakeUrl
 {
-    public function link($route, $args = '', $secure = false)
+    public function link($route)
     {
         return 'https://shop.test/index.php?route=' . $route;
     }
@@ -144,7 +144,7 @@ class FakeTransbankSdk
     public $committedTokens = [];
     public $createdToken = 'token-created';
 
-    public function initTransaction($amount, $sessionId, $buyOrder, $returnUrl)
+    public function initTransaction()
     {
         return ['url' => 'https://webpay.test/init', 'token_ws' => $this->createdToken];
     }
