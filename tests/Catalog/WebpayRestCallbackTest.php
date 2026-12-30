@@ -275,7 +275,9 @@ class WebpayRestCallbackTest extends TestCase
             'ph_' => hash('sha512', self::SESSION_ORDER_TOTAL . self::SESSION_ORDER_ID . json_encode(self::PRODUCT_IDS)),
             'token_ws' => $token,
         ];
+        $_POST = [];
         $this->request->get = $_GET;
+        $this->request->post = $_POST;
         $this->loader->renderedViews = [];
 
         $this->controller->callback();
