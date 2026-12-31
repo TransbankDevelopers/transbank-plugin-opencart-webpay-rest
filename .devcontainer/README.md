@@ -99,7 +99,7 @@ composer require nueva-dependencia
 1. **Permisos**: El usuario del contenedor `opencart` es root, por lo que tiene acceso completo. Apache y el script de instalación necesitan root para arrancar y ajustar permisos, por eso no se define un usuario no privilegiado (mismo criterio que las imágenes oficiales de Apache/WordPress).
 2. **Persistencia**: Los datos de OpenCart y la base de datos **persisten** entre reinicios (volúmenes `oc_data` y `db_data`, gestionados por Docker).
 3. **Refresco de código**: los cambios no se reflejan automáticamente — hay que reempaquetar e instalar el `.zip` (ver [Empaquetar e instalar el plugin](#-empaquetar-e-instalar-el-plugin)).
-4. **Logs del plugin**: revisa `system/storage/logs/webpay-log.log` dentro del contenedor: `docker compose -f .devcontainer/docker-compose.yml exec opencart bash`.
+4. **Logs del plugin**: revisa la carpeta `system/storage/logs/Transbank_webpay/` dentro del contenedor: `docker compose -f .devcontainer/docker-compose.yml exec opencart bash`.
 5. **Reinstalar desde cero**: `docker compose -f .devcontainer/docker-compose.yml down -v` borra los volúmenes y fuerza una instalación limpia de OpenCart la próxima vez que se levante.
 
 ## Edición del devcontainer

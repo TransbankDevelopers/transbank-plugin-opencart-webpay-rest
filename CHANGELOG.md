@@ -4,6 +4,19 @@ Todos los cambios notables a este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 y este proyecto adhiere a [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-31
+### Changed
+- Se incorpora la validación de que el resultado de Webpay corresponda a la orden en curso.
+- Se optimiza el método de verificación de conexión del plugin, integrándolo al panel de administración.
+- Se mejora la presentación de los registros (logs) del plugin en el panel de administración.
+- Se reemplaza la librería de manejo de logs del plugin por Monolog.
+- Se actualiza el logo de Webpay en el checkout.
+
+### Removed
+- Se elimina el panel de información de PHP del panel de diagnóstico administrativo.
+- Se elimina la funcionalidad de descarga de logs desde el panel de administración.
+- Se elimina la generación en PDF del documento de diagnóstico y la dependencia de tecnickcom/tcpdf.
+
 ## [1.1.3] - 2022-12-02
 ### Fixed
 - Se realizan actualizaciones de seguridad.

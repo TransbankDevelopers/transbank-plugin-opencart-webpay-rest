@@ -8,20 +8,17 @@ el [SDK PHP de Transbank](https://github.com/TransbankDevelopers/transbank-sdk-p
 ## Dependencias
 
 * transbank/transbank-sdk (composer)
-* fpdf
+* monolog/monolog (composer)
 
 
 ## Instalación del plugin para un comercio
 
-El manual de instalación para el usuario final se encuentra disponible [acá](docs/INSTALLATION.md) o 
-en PDF [acá](https://github.com/TransbankDevelopers/transbank-plugin-opencart-webpay/blob/master/docs/INSTALLATION.pdf)
+El manual de instalación para el usuario final se encuentra disponible [acá](docs/INSTALLATION.md).
 
 
-## Nota  
-- La versión del sdk de php se encuentra en el archivo `config.sh` y 
-en `src/upload/system/library/transbank/composer.json`
+## Nota
 
-**NOTA:** La versión del sdk de php se encuentra en el script config.sh
+La versión del SDK de PHP se define en `src/upload/system/library/transbank/composer.json`.
 
 ## Preparar el proyecto para bajar dependencias
 
