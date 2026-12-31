@@ -8,20 +8,17 @@ el [SDK PHP de Transbank](https://github.com/TransbankDevelopers/transbank-sdk-p
 ## Dependencias
 
 * transbank/transbank-sdk (composer)
-* fpdf
+* monolog/monolog (composer)
 
 
 ## Instalación del plugin para un comercio
 
-El manual de instalación para el usuario final se encuentra disponible [acá](docs/INSTALLATION.md) o 
-en PDF [acá](https://github.com/TransbankDevelopers/transbank-plugin-opencart-webpay/blob/master/docs/INSTALLATION.pdf)
+El manual de instalación para el usuario final se encuentra disponible [acá](docs/INSTALLATION.md).
 
 
-## Nota  
-- La versión del sdk de php se encuentra en el archivo `config.sh` y 
-en `src/upload/system/library/transbank/composer.json`
+## Nota
 
-**NOTA:** La versión del sdk de php se encuentra en el script config.sh
+La versión del SDK de PHP se define en `src/upload/system/library/transbank/composer.json`.
 
 ## Preparar el proyecto para bajar dependencias
 
@@ -33,10 +30,10 @@ en `src/upload/system/library/transbank/composer.json`
 
 ## Desarrollo
 
-Para apoyar el levantamiento rápido de un ambiente de desarrollo, hemos creado la especificación de contenedores a 
-través de Docker Compose.
+Para apoyar el levantamiento rápido de un ambiente de desarrollo, hemos creado un [Dev Container](https://containers.dev/)
+que levanta OpenCart 3.x + MariaDB junto a un contenedor de trabajo con PHP, Composer y Node.
 
-Para usarlo seguir el siguiente [README Opencart 3.x](./docker-opencart3)
+Para usarlo, abre el proyecto en VS Code y selecciona "Reopen in Container". Ver el detalle en [.devcontainer/README.md](.devcontainer/README.md).
 
 ### Actualizar el PDF de instalación
 Instalar `markdown-pdf` con `npm i -g markdown-pdf` y luego para generar el archivo `INSTALLATION.pdf` sea debe ejecutar: 
@@ -53,9 +50,9 @@ En ese PR deben incluirse los siguientes cambios:
 
 1. Modificar el archivo `CHANGELOG.md` para incluir una nueva entrada (al comienzo) para `X.Y.Z` que explique en español los cambios.
 
-Luego de obtener aprobación del pull request, debes mezclar a master e inmediatamente generar un release en GitHub con el tag `vX.Y.Z`. En la descripción del release debes poner lo mismo que agregaste al changelog.
+Luego de obtener aprobación del pull request, debes mezclar a master e inmediatamente generar un release en GitHub con el tag `X.Y.Z`. En la descripción del release debes poner lo mismo que agregaste al changelog.
 
-Con eso Travis CI generará automáticamente una nueva versión del plugin y actualizará el Release de Github con el zip del plugin.
+Con eso, el workflow de GitHub Actions [`release.yml`](.github/workflows/release.yml) generará automáticamente el paquete del plugin y lo adjuntará al Release de GitHub como archivo `.zip`.
 
 ## Estándares generales
 

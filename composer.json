@@ -1,0 +1,17 @@
+{
+    "name": "transbank/transbank-plugin-opencart-webpay-rest-dev",
+    "description": "Development tooling for the Transbank Webpay REST OpenCart plugin",
+    "type": "project",
+    "license": "BSD-3-Clause",
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Transbank\\Opencart\\Webpay\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}

@@ -52,9 +52,20 @@ OpenCart indicará que las modificaciones han sido exitosas sobre el plugin:
 
   ![Paso 8](img/paso8.png)
 
+## Actualización desde la versión 1.1.3 o anterior
+
+La versión 1.2.0 reorganiza los archivos del plugin. Antes de instalarla:
+
+1. Elimina del servidor estas carpetas, dentro de la instalación de OpenCart:
+   * `catalog/controller/extension/payment/libwebpay_rest/`
+   * `system/library/OpencartWebpayRest/`
+2. Elimina la carpeta `image/logs/Transbank_webpay/`. Si necesitas conservar los registros anteriores, respáldalos antes en un lugar que no sea accesible desde la web. Los nuevos registros se guardan en `storage/logs/Transbank_webpay/`.
+
+Luego instala la nueva versión y refresca las modificaciones, como se indica en la sección anterior.
+
 ## Configuración
 
-Este plugin posee un sitio de configuración que te permitirá ingresar credenciales que Transbank te otorgará, y además podrás generar un documento de diagnóstico en caso que Transbank te lo pida.
+Este plugin posee un sitio de configuración que te permitirá ingresar credenciales que Transbank te otorgará, y además podrás revisar la información de diagnóstico en caso que Transbank te la pida.
 
 Para acceder a la configuración, debes seguir los siguientes pasos:
 
@@ -91,7 +102,7 @@ Para el ambiente de Integración, puedes utilizar las siguientes credenciales pa
 
 1. Guardar los cambios presionando el botón [Guardar]
 
-2. Además, puedes generar un documento de diagnóstico en caso que Transbank te lo pida. Para ello, haz click en el botón "Información" ahí podrás descargar un pdf.
+2. Además, puedes revisar la información de diagnóstico en caso que Transbank te la pida. Para ello, haz click en el botón "Información".
 
   ![Paso 10](img/paso10.png)
 
