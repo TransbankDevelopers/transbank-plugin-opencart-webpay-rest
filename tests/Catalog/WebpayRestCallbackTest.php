@@ -17,6 +17,9 @@ use Transbank\Opencart\Webpay\Tests\Support\FakeUrl;
 use Transbank\Opencart\Webpay\Tests\Support\TestableWebpayRestController;
 use Transbank\Webpay\WebpayPlus\Responses\TransactionCommitResponse;
 
+/**
+ * @backupGlobals enabled
+ */
 class WebpayRestCallbackTest extends TestCase
 {
     const PENDING_STATUS = 1;
@@ -42,9 +45,6 @@ class WebpayRestCallbackTest extends TestCase
 
     protected function setUp(): void
     {
-        $_GET = [];
-        $_POST = [];
-
         $this->session = new FakeSession();
         $this->request = new FakeRequest();
         $this->orders = new FakeOrderModel();
@@ -84,12 +84,6 @@ class WebpayRestCallbackTest extends TestCase
         $this->controller = new TestableWebpayRestController($registry);
         $this->controller->sdk = $this->sdk;
         $this->controller->logHandler = $this->log;
-    }
-
-    protected function tearDown(): void
-    {
-        $_GET = [];
-        $_POST = [];
     }
 
     public function testIndexBindsCreatedTokenToSessionOrder()
@@ -281,7 +275,9 @@ class WebpayRestCallbackTest extends TestCase
             'ph_' => hash('sha512', self::SESSION_ORDER_TOTAL . self::SESSION_ORDER_ID . json_encode(self::PRODUCT_IDS)),
             'token_ws' => $token,
         ];
+        $_POST = [];
         $this->request->get = $_GET;
+        $this->request->post = $_POST;
         $this->loader->renderedViews = [];
 
         $this->controller->callback();
@@ -294,6 +290,7 @@ class WebpayRestCallbackTest extends TestCase
             $_POST['TBK_TOKEN'] = $token;
         }
         $_GET = ['session_id' => 'customer-session'];
+        $this->request->get = $_GET;
         $this->request->server['REQUEST_METHOD'] = 'POST';
         $this->request->post = $_POST;
         $this->loader->renderedViews = [];
